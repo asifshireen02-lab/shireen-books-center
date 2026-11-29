@@ -1,4 +1,5 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b5d4b"><title>Shireen Books Center</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b5d4b"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SHIREEN BOOKS">
+<title>Shireen Books Center</title>
 <style>
 :root{--g:#0b5d4b;--a:#f2a43a;--bg:#f3f5f1;--k:#16221d;--m:#6a7a72;--l:#dfe5dd;--r:#c0392b}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -130,4 +131,5 @@ function demo(){if(D.products.length&&!confirm('Add demo products to your existi
 [['Urdu Textbook Class 5','SB-001',0,180,220,40,10],['English Grammar Class 8','SB-002',0,250,310,25,8],['Blue Ball Pen','ST-001',1,8,15,200,50],['A4 Notebook 200 pages','ST-002',1,90,130,60,20],['Cricket Bat','SP-001',2,1200,1600,6,3],['Football','SP-002',2,900,1250,8,3],['School Shirt (white)','UN-001',3,450,650,30,10],['School Bag','OT-001',4,1100,1500,12,4]].forEach((a,i)=>D.products.push({id:uid()+i,name:a[0],code:a[1],cat:CATS[a[2]],cost:a[3],price:a[4],qty:a[5],min:a[6],sup:s}));save();T('Demo data loaded');render()}
 function wipe(){if(confirm('Erase ALL data? Download a backup first!')&&confirm('Really erase everything? This cannot be undone.')){D=blank();save();cart=[];render()}}
 (async()=>{await open();D=Object.assign(blank(),(await load())||{});render();try{navigator.storage.persist()}catch(e){}})();
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js',{scope:'./'}).catch(()=>{}));
 </script></body></html>
