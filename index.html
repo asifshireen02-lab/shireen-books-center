@@ -31,8 +31,9 @@ body.lk header,body.lk main,body.lk nav{display:none}
 .lgc{background:#fff;border-radius:20px;padding:24px;width:100%;max-width:380px;border-top:5px solid var(--a);text-align:center}
 .lgc img{width:76px;height:76px;border-radius:16px}.lgc h2{margin:8px 0 2px;font-size:20px}.lgc p{margin:0 0 6px;color:var(--m);font-size:14px}
 .lgc label{text-align:left}.lgc .b{margin-top:14px}#le{color:var(--r);font-size:14px;min-height:20px;margin:8px 0 0}
+.spin{width:36px;height:36px;border:4px solid #dfe5dd;border-top-color:var(--g);border-radius:50%;margin:12px auto;animation:rt 1s linear infinite}@keyframes rt{to{transform:rotate(360deg)}}
 </style></head><body>
-<header><div><b>SHIREEN BOOKS CENTER</b><small id="ttl"></small></div><button class="lo" onclick="lock()">Log out</button></header><main id="v"></main><nav id="nav"></nav><div id="m"></div><div id="t"></div><div id="lg"></div>
+<header><div><b>SHIREEN BOOKS CENTER</b><small id="ttl"></small></div><span id="sy" style="font-size:12px"></span><button class="lo" onclick="lock()">Log out</button></header><main id="v"></main><nav id="nav"></nav><div id="m"></div><div id="t"></div><div id="lg"></div>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const R=n=>'PKR '+(Math.round((+n||0)*100)/100).toLocaleString('en-PK'),r2=n=>Math.round(n*100)/100;
@@ -41,7 +42,7 @@ const dt=t=>new Date(t).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'sh
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const CATS=['School Books','Stationery','Sports Items','School Uniforms','Other Products'],MET=['Cash','Bank','Easypaisa','JazzCash','Credit'],EC=['Electricity bill','Shop expense','Transport','Other'];
 const blank=()=>({products:[],customers:[],suppliers:[],sales:[],purchases:[],expenses:[],payments:[],seq:0,lastBackup:0});
-let AUTH=false,D,idb,V='home',P='c',cart=[],pt=0,per='day',S={d:'',m:'Cash',c:'',p:0};
+let AUTH=false,LM='',LOCAL=null,D=blank(),idb,V='home',P='c',cart=[],pt=0,per='day',S={d:'',m:'Cash',c:'',p:0};
 const g=(a,i)=>a.find(x=>x.id==i)||{},sum=(a,f)=>a.reduce((x,y)=>x+f(y),0);
 const cbal=id=>r2(sum(D.sales.filter(s=>s.cust==id),s=>s.total-s.paid)-sum(D.payments.filter(p=>p.t=='c'&&p.who==id),p=>p.amt));
 const sbal=id=>r2(sum(D.purchases.filter(s=>s.sup==id),s=>s.total-s.paid)-sum(D.payments.filter(p=>p.t=='s'&&p.who==id),p=>p.amt));
@@ -52,7 +53,7 @@ const T=m=>{let t=$('#t');t.textContent=m;t.className='on';setTimeout(()=>t.clas
 /* storage */
 const open=()=>new Promise(r=>{try{let q=indexedDB.open('shireen',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>{idb=q.result;r()};q.onerror=()=>r()}catch(e){r()}});
 const load=()=>new Promise(r=>{if(!idb)return r();let q=idb.transaction('kv').objectStore('kv').get('db');q.onsuccess=()=>r(q.result);q.onerror=()=>r()});
-function save(){if(idb)idb.transaction('kv','readwrite').objectStore('kv').put(D,'db')}
+function save(){window.FB&&FB.sync().catch(e=>T('Sync failed: '+(e.code||e.message||'error')))}
 function dl(b,n){let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.appendChild(a);a.click();a.remove()}
 function csv(n,rows){dl(new Blob([rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'}),n+'-'+ymd(Date.now())+'.csv')}
 /* ui helpers */
@@ -75,7 +76,7 @@ $('#v').innerHTML=((Date.now()-D.lastBackup>6048e5&&(D.products.length||D.sales.
 sell(){$('#v').innerHTML=`<input id="s" placeholder="🔍 Search product name or code" oninput="ss()"><div id="res" style="margin-top:8px"></div><div id="cart"></div>`;ss();rc()},
 stock(){$('#v').innerHTML=`<div class="row"><input id="q" placeholder="🔍 Search" oninput="sl()"><button class="b s" style="min-height:48px" onclick="pf()">+ Add</button></div><select id="ct" onchange="sl()" style="margin:8px 0"><option value="">All categories</option>${CATS.map(c=>`<option>${c}</option>`).join('')}</select><div id="pl"></div>`;sl()},
 parties(){let c=P=='c',a=c?D.customers:D.suppliers;$('#v').innerHTML=`<div class="row"><button class="b ${c?'':'g'}" onclick="P='c';render()">Customers</button><button class="b ${c?'g':''}" onclick="P='s';render()">Suppliers</button></div><button class="b" style="margin:10px 0" onclick="ptf()">+ Add ${c?'customer':'supplier'}</button>`+a.map(o=>{let b=c?cbal(o.id):sbal(o.id);return`<div class="c" onclick="party('${o.id}')"><div class="row sp"><b>${esc(o.name)}</b><b class="${b>0?'neg':''}">${R(b)}</b></div><small>${esc(o.phone)} - ${c?'owes you':'you owe'}</small></div>`}).join('')},
-more(){$('#v').innerHTML=[['invoices','📄','Saved invoices'],['purchases','🚚','Purchases'],['expenses','💸','Expenses'],['reports','📊','Reports'],['backup','💾','Backup & restore'],['pw','🔑','Admin password']].map(([k,i,l])=>`<button class="b g" style="margin-bottom:10px;text-align:left;font-size:18px" onclick="go('${k}')">${i}  ${l}</button>`).join('')},
+more(){$('#v').innerHTML=[['invoices','📄','Saved invoices'],['purchases','🚚','Purchases'],['expenses','💸','Expenses'],['reports','📊','Reports'],['backup','💾','Backup & restore'],['pw','🔑','Account & password']].map(([k,i,l])=>`<button class="b g" style="margin-bottom:10px;text-align:left;font-size:18px" onclick="go('${k}')">${i}  ${l}</button>`).join('')},
 invoices(){$('#v').innerHTML=D.sales.slice().reverse().map(s=>`<div class="c" onclick="inv('${s.id}')"><div class="row sp"><b>${s.no}</b><b>${R(s.total)}</b></div><small>${dt(s.ts)} - ${esc(g(D.customers,s.cust).name||'Walk-in')} - ${s.method}</small></div>`).join('')||'<p>No invoices yet.</p>'},
 purchases(){$('#v').innerHTML=`<button class="b" style="margin-bottom:10px" onclick="pu()">+ Record purchase</button>`+D.purchases.slice().reverse().map(p=>{let u=p.total-p.paid;return`<div class="c"><div class="row sp"><b>${esc(p.name)} x${p.qty}</b><b>${R(p.total)}</b></div><small>${dt(p.ts)} - ${esc(g(D.suppliers,p.sup).name)}${p.ref?' - #'+esc(p.ref):''}</small><div>Paid ${R(p.paid)} ${u>0?`<span class="bd r">Unpaid ${R(u)}</span>`:''}</div></div>`}).join('')},
 expenses(){$('#v').innerHTML=`<button class="b" style="margin-bottom:10px" onclick="ex()">+ Add expense</button>`+D.expenses.slice().sort((a,b)=>b.ts-a.ts).map(e=>`<div class="c row sp"><div><b>${esc(e.cat)}</b><br><small>${ymd(e.ts)} - ${esc(e.desc)}</small></div><div style="text-align:right"><b>${R(e.amt)}</b><br><a onclick="del('expenses','${e.id}','this expense')" class="neg">Delete</a></div></div>`).join('')},
@@ -87,7 +88,7 @@ $('#v').innerHTML=`<div class="row" style="margin-bottom:10px">${[['day','Today'
 <h3>Stock report</h3><div class="c">${D.products.map(p=>`<div class="row sp"><span>${esc(p.name)}</span><span>${p.qty} = ${R(p.qty*p.cost)}</span></div>`).join('')||'None'}</div>
 <h3>Balances</h3><div class="c">${D.customers.map(c=>`<div class="row sp"><span>Customer: ${esc(c.name)}</span><b>${R(cbal(c.id))}</b></div>`).join('')}${D.suppliers.map(c=>`<div class="row sp"><span>Supplier: ${esc(c.name)}</span><b>${R(sbal(c.id))}</b></div>`).join('')}</div>
 <button class="b g" style="margin-bottom:8px" onclick="csvS()">Export sales CSV (this period)</button><button class="b g" style="margin-bottom:8px" onclick="csvK()">Export stock CSV</button><button class="b g" onclick="csvB()">Export balances CSV</button>`},
-backup(){$('#v').innerHTML=`<div class="c">Data saves automatically on this phone.<br><small>Last backup: ${D.lastBackup?dt(D.lastBackup):'never'}</small></div><button class="b" style="margin-bottom:10px" onclick="exp()">Download backup file (JSON)</button><label>Restore from a backup file</label><input type="file" accept=".json,application/json" onchange="imp(this)"><button class="b g" style="margin:14px 0 10px" onclick="demo()">Load demo products (optional)</button><button class="b" style="background:var(--r)" onclick="wipe()">Erase all data</button>`}};
+backup(){$('#v').innerHTML=mig()+`<div class="c">Data is saved to the cloud and shared with every signed-in device.<br><small>Last backup: ${D.lastBackup?dt(D.lastBackup):'never'}</small></div><button class="b" style="margin-bottom:10px" onclick="exp()">Download backup file (JSON)</button><label>Restore from a backup file</label><input type="file" accept=".json,application/json" onchange="imp(this)"><button class="b g" style="margin:14px 0 10px" onclick="demo()">Load demo products (optional)</button><button class="b" style="background:var(--r)" onclick="wipe()">Erase all data</button>`}};
 /* sell */
 function ss(){let t=$('#s').value.toLowerCase().trim(),l=t?D.products.filter(p=>(p.name+p.code).toLowerCase().includes(t)).slice(0,8):[];$('#res').innerHTML=l.map(p=>`<div class="c row sp" onclick="add('${p.id}')"><div><b>${esc(p.name)}</b><br><small>${esc(p.code)} - ${p.qty} in stock</small></div><b>${R(p.price)}</b></div>`).join('')||(t?'<p>No product found.</p>':'')}
 function add(id){let p=g(D.products,id),l=cart.find(l=>l.pid==id);if(p.qty<=0)return T('Out of stock');if(l){if(l.qty>=p.qty)return T('Only '+p.qty+' in stock');l.qty++}else cart.push({pid:id,qty:1});$('#s').value='';ss();rc()}
@@ -98,13 +99,14 @@ $('#cart').innerHTML=`<div class="c">`+cart.map((l,i)=>{let p=g(D.products,l.pid
 `<label>Discount (PKR)</label><input id="dc" type="number" min="0" inputmode="decimal" value="${esc(S.d)}" oninput="calc()"><label>Payment method</label><select id="pm" onchange="pt=0;calc()">${MET.map(m=>`<option ${S.m==m?'selected':''}>${m}</option>`).join('')}</select><label>Customer (needed if any amount is unpaid)</label><select id="cu" onchange="calc()"><option value="">Walk-in customer</option>${D.customers.map(c=>`<option value="${c.id}" ${S.c==c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select><label>Amount received now</label><input id="pd" type="number" min="0" inputmode="decimal" value="${esc(S.p)}" oninput="pt=1;calc()">
 <div class="row sp" style="margin-top:12px"><span>Subtotal</span><b id="st"></b></div><div class="row sp"><span>Total</span><b id="tt" style="font-size:22px"></b></div><div class="row sp"><span>Balance due</span><b id="bl"></b></div><button class="b" style="margin-top:12px" onclick="done()">Save invoice</button></div>`;calc()}
 function calc(){let sub=r2(sum(cart,l=>l.qty*g(D.products,l.pid).price)),d=r2(Math.min(Math.max(+$('#dc').value||0,0),sub)),tot=r2(sub-d);S.d=$('#dc').value;S.m=$('#pm').value;S.c=$('#cu').value;if(!pt)$('#pd').value=S.m=='Credit'?0:tot;S.p=$('#pd').value;let pd=+S.p||0;$('#st').textContent=R(sub);$('#tt').textContent=R(tot);$('#bl').textContent=R(tot-pd);return{sub,d,tot,pd}}
-function done(){let{sub,d,tot,pd}=calc(),dv=+$('#dc').value||0;
+async function done0(){let{sub,d,tot,pd}=calc(),dv=+$('#dc').value||0;
 if(!cart.length)return T('Add at least one product');if(dv<0||dv>sub)return T('Discount must be between 0 and the subtotal');
 if(pd<0||pd>tot)return T('Amount received cannot be more than the total');
 for(let l of cart){let p=g(D.products,l.pid);if(!(l.qty>=1)||l.qty>p.qty)return T('Not enough stock: '+p.name)}
 if(pd<tot&&!S.c)return T('Choose a customer for the unpaid balance');
-let s={id:uid(),no:'INV-'+String(++D.seq).padStart(5,'0'),ts:Date.now(),cust:S.c,method:S.m,items:cart.map(l=>{let p=g(D.products,l.pid);p.qty-=l.qty;return{pid:p.id,name:p.name,code:p.code,qty:l.qty,price:p.price,cost:p.cost}}),sub,disc:d,total:tot,paid:pd};
+let no;try{no=await FB.nextNo()}catch(e){return T('Internet connection is needed to save a sale')}let s={id:uid(),no:'INV-'+String(no).padStart(5,'0'),ts:Date.now(),cust:S.c,method:S.m,items:cart.map(l=>{let p=g(D.products,l.pid);p.qty-=l.qty;return{pid:p.id,name:p.name,code:p.code,qty:l.qty,price:p.price,cost:p.cost}}),sub,disc:d,total:tot,paid:pd};
 D.sales.push(s);save();cart=[];pt=0;S={d:'',m:'Cash',c:'',p:0};T("Invoice saved");views.sell();inv(s.id)}
+async function done(){if(done.b)return;done.b=1;T('Saving invoice...');try{await done0()}finally{done.b=0}}
 function inv(id){let s=g(D.sales,id),c=g(D.customers,s.cust);modal(`<div style="text-align:center"><h3>SHIREEN BOOKS CENTER</h3><small>Behlola Bazar, Tambolak Road, Pakistan</small></div><hr><div class="row sp"><b>${s.no}</b><small>${dt(s.ts)}</small></div><small>Customer: ${esc(c.name||'Walk-in')}${c.phone?' ('+esc(c.phone)+')':''}</small><table><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th></tr>${s.items.map(i=>`<tr><td>${esc(i.name)}</td><td>${i.qty}</td><td>${i.price}</td><td>${R(i.qty*i.price)}</td></tr>`).join('')}</table><hr><div class="row sp"><span>Subtotal</span><span>${R(s.sub)}</span></div><div class="row sp"><span>Discount</span><span>${R(s.disc)}</span></div><div class="row sp"><b>Total</b><b>${R(s.total)}</b></div><div class="row sp"><span>Paid (${s.method})</span><span>${R(s.paid)}</span></div><div class="row sp"><span>Balance due</span><b>${R(s.total-s.paid)}</b></div><p style="text-align:center"><small>Thank you for shopping with us!</small></p><div class="row np"><button class="b g" onclick="cl()">Close</button><button class="b" onclick="print()">Print</button></div>`)}
 /* inventory */
 function sl(){let t=$('#q').value.toLowerCase(),c=$('#ct').value;$('#pl').innerHTML=D.products.filter(p=>(!c||p.cat==c)&&(p.name+p.code).toLowerCase().includes(t)).map(p=>`<div class="c"><div class="row sp"><b>${esc(p.name)}</b>${p.qty<=0?'<span class="bd r">Out</span>':p.qty<=p.min?'<span class="bd">Low</span>':''}</div><small>${esc(p.code)} - ${p.cat}${p.sup?' - '+esc(g(D.suppliers,p.sup).name||''):''}</small><div class="row sp"><span>Stock <b>${p.qty}</b></span><span>Buy ${R(p.cost)}</span><span>Sell <b>${R(p.price)}</b></span></div><div class="row" style="margin-top:8px"><button class="b g s" onclick="pf('${p.id}')">Edit</button><button class="b g s neg" onclick="del('products','${p.id}','${esc(p.name).replace(/'/g,'')}')">Delete</button></div></div>`).join('')||'<p>No products yet. Tap + Add, or load demo data from More > Backup.</p>'}
@@ -132,33 +134,68 @@ const lbl={day:'today',week:'week',month:'month',year:'year'};
 function csvS(){csv('sales-'+lbl[per],[['Invoice','Date','Customer','Method','Subtotal','Discount','Total','Paid','Cost','Profit']].concat(inP(D.sales,per).map(s=>[s.no,dt(s.ts),g(D.customers,s.cust).name||'Walk-in',s.method,s.sub,s.disc,s.total,s.paid,cost(s),gp(s)])))}
 function csvK(){csv('stock',[['Code','Name','Category','Cost','Price','Qty','Min','Value']].concat(D.products.map(p=>[p.code,p.name,p.cat,p.cost,p.price,p.qty,p.min,p.qty*p.cost])))}
 function csvB(){csv('balances',[['Type','Name','Phone','Balance']].concat(D.customers.map(c=>['Customer',c.name,c.phone,cbal(c.id)]),D.suppliers.map(c=>['Supplier',c.name,c.phone,sbal(c.id)])))}
-function exp(){D.lastBackup=Date.now();save();dl(new Blob([JSON.stringify(D)],{type:'application/json'}),'shireen-books-backup-'+ymd(Date.now())+'.json');render()}
-function imp(el){let f=el.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let j=JSON.parse(r.result);if(!Array.isArray(j.products)||!Array.isArray(j.sales))throw 0;if(!confirm('Replace ALL current data with this backup?'))return;D=Object.assign(blank(),j);save();T('Backup restored');render()}catch(e){T('This is not a valid backup file')}};r.readAsText(f)}
+function exp(){D.lastBackup=Date.now();localStorage.setItem('shireen_lb',D.lastBackup);dl(new Blob([JSON.stringify(D)],{type:'application/json'}),'shireen-books-backup-'+ymd(Date.now())+'.json');render()}
+function imp(el){let f=el.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let j=JSON.parse(r.result);if(!Array.isArray(j.products)||!Array.isArray(j.sales))throw 0;if(prompt('This REPLACES the shared shop data on ALL phones. Type RESTORE to continue.')!=='RESTORE')return;D=Object.assign(blank(),j);save();T('Backup restored');render()}catch(e){T('This is not a valid backup file')}};r.readAsText(f)}
 function demo(){if(D.products.length&&!confirm('Add demo products to your existing data?'))return;let s=uid();D.suppliers.push({id:s,name:'Demo Supplier',phone:'0300-0000000',info:'Sample'});
 [['Urdu Textbook Class 5','SB-001',0,180,220,40,10],['English Grammar Class 8','SB-002',0,250,310,25,8],['Blue Ball Pen','ST-001',1,8,15,200,50],['A4 Notebook 200 pages','ST-002',1,90,130,60,20],['Cricket Bat','SP-001',2,1200,1600,6,3],['Football','SP-002',2,900,1250,8,3],['School Shirt (white)','UN-001',3,450,650,30,10],['School Bag','OT-001',4,1100,1500,12,4]].forEach((a,i)=>D.products.push({id:uid()+i,name:a[0],code:a[1],cat:CATS[a[2]],cost:a[3],price:a[4],qty:a[5],min:a[6],sup:s}));save();T('Demo data loaded');render()}
-function wipe(){if(confirm('Erase ALL data? Download a backup first!')&&confirm('Really erase everything? This cannot be undone.')){D=blank();save();cart=[];render()}}
-/* admin login: only a salted PBKDF2 hash is stored, never the password */
-const enc=new TextEncoder(),hx=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''),unhx=h=>new Uint8Array(h.match(/../g).map(x=>parseInt(x,16)));
-const AU=()=>{try{return JSON.parse(localStorage.getItem('shireen_auth')||'null')}catch(e){return null}},LK=()=>{try{return JSON.parse(localStorage.getItem('shireen_lock')||'{"n":0,"until":0}')}catch(e){return{n:0,until:0}}};
-async function hash(p,salt,it){let k=await crypto.subtle.importKey('raw',enc.encode(p),'PBKDF2',false,['deriveBits']);return hx(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:it},k,256))}
-async function mk(p){let salt=crypto.getRandomValues(new Uint8Array(16)),it=210000;return{salt:hx(salt),it,h:await hash(p,salt,it)}}
-function showLogin(){document.body.classList.add('lk');let a=AU(),el=$('#lg');el.style.display='flex';
-el.innerHTML=`<form class="lgc" onsubmit="login(event)"><img src="icon-192.png" alt="" onerror="this.style.display='none'"><h2>SHIREEN BOOKS CENTER</h2><p>${a?'Admin sign in':'Create your Admin account. Your shop records are not changed.'}</p><label>Username</label><input id="lu" autocomplete="username" autocapitalize="none" required><label>Password</label><input id="lp" type="password" autocomplete="${a?'current-password':'new-password'}" required>${a?'':'<label>Repeat password (8+ characters)</label><input id="lp2" type="password" autocomplete="new-password" required>'}<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto;min-height:0" onchange="$('#lp').type=this.checked?'text':'password'"> Show password</label><div id="le"></div><button class="b" id="lb">${a?'Sign in':'Create Admin account'}</button></form>`}
-async function login(ev){ev.preventDefault();let a=AU(),u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value,e=$('#le'),b=$('#lb');
-if(!window.crypto||!crypto.subtle){e.textContent='Secure sign-in needs Chrome over https (use the website address).';return}
-b.disabled=true;try{
-if(!a){if(u.length<3)return e.textContent='Username must be at least 3 characters.';if(p.length<8)return e.textContent='Password must be at least 8 characters.';if(p!=$('#lp2').value)return e.textContent='Passwords do not match.';
-localStorage.setItem('shireen_auth',JSON.stringify({u,...await mk(p)}));return enter()}
-let L=LK(),w=L.until-Date.now();if(w>0)return e.textContent='Too many attempts. Wait '+Math.ceil(w/1000)+' seconds.';
-let h=await hash(p,unhx(a.salt),a.it);
-if(u==a.u&&h==a.h){localStorage.removeItem('shireen_lock');return enter()}
-let n=L.n+1;localStorage.setItem('shireen_lock',JSON.stringify({n,until:n>=5?Date.now()+Math.min(30*2**(n-5),900)*1000:0}));e.textContent='Incorrect username or password.'}
-finally{b.disabled=false}}
-function enter(){AUTH=true;$('#lg').style.display='none';$('#lg').innerHTML='';bump();render();scrollTo(0,0)}
-function lock(){AUTH=false;clearTimeout(lt);cl();render()}
-let lt;const bump=()=>{clearTimeout(lt);if(AUTH)lt=setTimeout(lock,6e5)};['click','keydown','touchstart'].forEach(v=>addEventListener(v,bump,{passive:true}));
-function chgpw(){modal(`<h3>Admin password</h3><label>Current password</label><input id="p0" type="password" autocomplete="current-password"><label>New password (8+ characters)</label><input id="p1" type="password" autocomplete="new-password"><label>Repeat new password</label><input id="p2" type="password" autocomplete="new-password"><div id="pe" class="neg" style="min-height:22px;margin-top:6px"></div><div class="row"><button class="b g" onclick="cl()">Cancel</button><button class="b" onclick="savepw()">Save</button></div>`)}
-async function savepw(){let a=AU(),e=$('#pe'),n=$('#p1').value;if(await hash($('#p0').value,unhx(a.salt),a.it)!=a.h)return e.textContent='Current password is wrong.';if(n.length<8)return e.textContent='New password must be at least 8 characters.';if(n!=$('#p2').value)return e.textContent='New passwords do not match.';localStorage.setItem('shireen_auth',JSON.stringify({u:a.u,...await mk(n)}));cl();T('Password changed')}
-(async()=>{await open();D=Object.assign(blank(),(await load())||{});render();try{navigator.storage.persist()}catch(e){}})();
+function wipe(){if(prompt('This DELETES shop data for EVERYONE on all phones. Download a backup first. Type DELETE ALL to continue.')==='DELETE ALL'){D=blank();save();cart=[];render()}}
+/* Firebase sign-in: no password is stored in this app */
+const CL=['products','customers','suppliers','sales','purchases','expenses','payments'];
+function showLoad(t){document.body.classList.add('lk');let el=$('#lg');el.style.display='flex';el.innerHTML=`<div class="lgc"><img src="icon-192.png" alt="" onerror="this.style.display='none'"><div class="spin"></div><p>${esc(t)}</p></div>`}
+function showLogin(msg){document.body.classList.add('lk');let el=$('#lg');el.style.display='flex';
+el.innerHTML=`<form class="lgc" onsubmit="login(event)"><img src="icon-192.png" alt="" onerror="this.style.display='none'"><h2>SHIREEN BOOKS CENTER</h2><p>Sign in with your shop account</p><label>Email</label><input id="lu" type="email" autocomplete="username" autocapitalize="none" required><label>Password</label><input id="lp" type="password" autocomplete="current-password" required><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto;min-height:0" onchange="$('#lp').type=this.checked?'text':'password'"> Show password</label><div id="le">${esc(msg||LM)}</div><button class="b" id="lb">Sign in</button></form>`}
+async function login(ev){ev.preventDefault();let e=$('#le'),b=$('#lb');b.disabled=true;b.textContent='Signing in...';e.textContent='';
+try{if(!window.FB)throw{code:'loading'};await FB.signIn($('#lu').value.trim(),$('#lp').value)}
+catch(x){e.textContent=({'auth/invalid-credential':'Incorrect email or password.','auth/invalid-email':'Enter a valid email address.','auth/too-many-requests':'Too many attempts. Please wait and try again.','auth/network-request-failed':'No internet connection.',loading:'Still loading. Wait a moment and try again.'})[x.code]||'Sign-in failed. Please try again.';b.disabled=false;b.textContent='Sign in'}}
+function enter(){AUTH=true;LM='';$('#lg').style.display='none';$('#lg').innerHTML='';render();scrollTo(0,0)}
+function lock(){if(window.FB)FB.signOut()}
+function chgpw(){modal(`<h3>Account</h3><p>Signed in as <b>${esc(window.FB?FB.email():'')}</b></p><p><small>To change your password, we email you a secure reset link.</small></p><div class="row"><button class="b g" onclick="cl()">Close</button><button class="b" onclick="rst()">Email reset link</button></div>`)}
+async function rst(){try{await FB.reset(FB.email());T('Reset link sent to your email')}catch(e){T('Could not send: '+(e.code||'error'))}}
+function mig(){let n=LOCAL?CL.reduce((a,c)=>a+(LOCAL[c]||[]).length,0):0;if(!n||localStorage.getItem('shireen_mig'))return'';return`<div class="c warn"><b>Move this phone's old data to the cloud</b><br><small>${n} records found on this phone. Do this ONCE, only on your own phone. Records already in the cloud are skipped, so nothing is duplicated, and nothing is deleted from this phone.</small><div id="mg" style="margin:8px 0"></div><button class="b" id="mb" onclick="doMig()">Upload to cloud</button></div>`}
+async function doMig(){if(!confirm('Upload this phone\'s data to the cloud now? Download a backup first if you have not.'))return;let b=$('#mb'),m=$('#mg');b.disabled=true;m.textContent='Starting...';
+try{let r=await FB.migrate(LOCAL,(d,t)=>m.textContent='Uploading '+d+' of '+t+'...');
+if(r.ok){localStorage.setItem('shireen_mig','1');m.textContent='Done. Added '+r.added+' records, skipped '+r.skipped+' already in the cloud. Check passed: every record is in the cloud.';T('Migration finished')}else{m.textContent='Some records are missing in the cloud. Tap Upload again.';b.disabled=false}}
+catch(e){m.textContent='Failed: '+(e.code||e.message||'error')+'. Nothing was lost. Check internet and try again.';b.disabled=false}}
+(async()=>{await open();LOCAL=await load();render();try{navigator.storage.persist()}catch(e){}})();
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js',{scope:'./'}).catch(()=>{}));
-</script></body></html>
+</script><script type="module">
+import{initializeApp}from'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,sendPasswordResetEmail}from'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import{initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,onSnapshot,writeBatch,runTransaction,increment,getDocs}from'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+let cfg;try{cfg=(await import('./firebase-config.js')).firebaseConfig}catch(e){}
+if(!cfg||/PASTE/.test(JSON.stringify(cfg))){LM='Firebase is not set up yet. Fill in firebase-config.js and upload it to GitHub.';showLogin()}
+else{
+const C=CL,B=['shops','shireen-books-center'],app=initializeApp(cfg),auth=getAuth(app),db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
+const col=c=>collection(db,...B,c),ref=(c,id)=>doc(db,...B,c,id),cref=doc(db,...B,'meta','counters');
+let snap={},un=[],tm;
+const refresh=()=>{clearTimeout(tm);tm=setTimeout(()=>{if(AUTH&&V!='sell'&&!document.querySelector('#m.on'))render()},250)};
+const fail=e=>{LM=e.code=='permission-denied'?'This account is not authorized for shop data.':'Could not load shop data. Check your internet and try again.';signOut(auth)};
+const listen=()=>new Promise(res=>{let seen=new Set;for(const c of C)un.push(onSnapshot(col(c),s=>{
+const m=new Map(D[c].map(r=>[r.id,r]));
+D[c]=s.docs.map(d=>{const n={...d.data(),id:d.id},e=m.get(d.id);if(e){for(const k in e)if(!(k in n))delete e[k];return Object.assign(e,n)}return n});
+snap[c]={};D[c].forEach(r=>snap[c][r.id]={j:JSON.stringify(r),q:r.qty});
+D.lastBackup=+localStorage.getItem('shireen_lb')||0;seen.add(c);if(seen.size==C.length)res();if(AUTH)refresh()},fail))});
+async function sync(){const ops=[];
+for(const c of C){const o=snap[c]||(snap[c]={}),cur={};
+for(const r of D[c]){const j=JSON.stringify(r),p=o[r.id];cur[r.id]=1;
+if(!p)ops.push(b=>b.set(ref(c,r.id),r));
+else if(p.j!==j){const pr=c=='products',rest=pr?(({qty,...x})=>x)(r):r,dq=pr?r.qty-p.q:0;ops.push(b=>b.set(ref(c,r.id),dq?{...rest,qty:increment(dq)}:rest,{merge:true}))}
+o[r.id]={j,q:r.qty}}
+for(const id in o)if(!cur[id]){ops.push(b=>b.delete(ref(c,id)));delete o[id]}}
+for(let i=0;i<ops.length;i+=400){const b=writeBatch(db);ops.slice(i,i+400).forEach(f=>f(b));await b.commit()}}
+const nextNo=async()=>{if(!navigator.onLine)throw{code:'offline'};return runTransaction(db,async t=>{const s=await t.get(cref),n=(s.exists()?s.data().seq:0)+1;t.set(cref,{seq:n});return n})};
+async function migrate(L,cb){if(!navigator.onLine)throw{message:'No internet connection'};
+const H={},it=[];let sk=0;for(const c of C)H[c]=new Set(D[c].map(r=>r.id));
+for(const c of C)for(const r of L[c]||[]){if(!r||!r.id)continue;if(H[c].has(r.id))sk++;else it.push([c,r])}
+for(let i=0;i<it.length;i+=400){const b=writeBatch(db);it.slice(i,i+400).forEach(([c,r])=>b.set(ref(c,r.id),r));await b.commit();cb(Math.min(i+400,it.length),it.length)}
+const mx=Math.max(L.seq||0,...(L.sales||[]).map(x=>parseInt(String(x.no).replace(/\D/g,''))||0));
+await runTransaction(db,async t=>{const s=await t.get(cref);t.set(cref,{seq:Math.max(mx,s.exists()?s.data().seq||0:0)})});
+let ok=true;for(const c of C){const ids=new Set((await getDocs(col(c))).docs.map(d=>d.id));if((L[c]||[]).some(r=>r&&r.id&&!ids.has(r.id)))ok=false}
+return{added:it.length,skipped:sk,ok}}
+window.FB={signIn:(e,p)=>signInWithEmailAndPassword(auth,e,p),signOut:()=>signOut(auth),reset:e=>sendPasswordResetEmail(auth,e),email:()=>auth.currentUser?.email||'',sync,nextNo,migrate};
+onAuthStateChanged(auth,u=>{un.forEach(f=>f());un=[];snap={};
+if(!u){AUTH=false;for(const c of C)D[c]=[];cart=[];cl();showLogin();return}
+showLoad('Loading shop data...');listen().then(enter)});
+const st=()=>{const e=document.querySelector('#sy');if(e)e.textContent=navigator.onLine?'':'Offline'};addEventListener('online',st);addEventListener('offline',st);st()}
+</script>
+</body></html>
