@@ -1,4 +1,4 @@
-const CACHE = 'shireen-books-v3'; // change v3 to v4, v5... whenever you upload new files
+const CACHE = 'shireen-books-v4'; // change v4 to v5, v6... whenever you upload new files
 const FILES = ['./', './index.html', './manifest.webmanifest', './firebase-config.js', './icon-192.png', './icon-512.png'];
 const FB = 'https://www.gstatic.com/firebasejs/';
 
